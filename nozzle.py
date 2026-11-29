@@ -29,7 +29,7 @@ area_Mach = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0] # Mach numbers for which we want
 
 
 # step 11 real inputs 
-CP = 7.0e6 # Estimated Chamber Pressure in Pascals
+CP = 7.0e6 # Chamber Pressure in Pascals
 CT = 3500 # Chamber Temperature in Kelvin
 engineGamma = 1.20 # engine Gamma
 molar_mass = 22.0 # Molar Mass in kg/kmol
@@ -309,13 +309,18 @@ print(f"Constructed Nozzle Area Diverge Throat Ratio: {aD_aT:.7f}")
 
 ar = nozzRad**2 / r_t**2
 # print(ar) # just printing to make sure the array works feel free to comment out 
-Mach = np.zeros_like(ar)
 
-for i in range(len(ar)):
-    if lengthx[i] < 0:
-        Mach[i] = MRootFinder(Gamma, ar[i], supersonic=False)
-    else:
-        Mach[i] = MRootFinder(Gamma, ar[i], supersonic=True)
+def MCaller(Gamma):
+    Mach = np.zeros_like(ar)
+    for i in range(len(ar)):
+        if lengthx[i] < 0:
+            Mach[i] = MRootFinder(Gamma, ar[i], supersonic=False)
+        else:
+            Mach[i] = MRootFinder(Gamma, ar[i], supersonic=True)
+    return Mach
+
+engineMach = MCaller(engineGamma)
+Mach = MCaller(Gamma)
 
 # print(f"Mach array is: {Mach}")
 print("initial Mach: ", Mach[0], "Mid Mach: ", Mach[250],"Exhaust Mach :", Mach[-1])
@@ -335,6 +340,8 @@ P_PstagMach = PressureRatio(Gamma, T_TstagMach)
 
 print("Inlet Temp: ", T_TstagMach[0], "Throat Temp: ", T_TstagMach[250], "Exhaust Temp: ", T_TstagMach[-1])
 print("Inlet Pressure: ", P_PstagMach[0], "Throat Pressure: ", P_PstagMach[250], "Exhaust Pressure: ", P_PstagMach[-1])
+
+# step 10 checks
 
 check("Inlet Temp", T_TstagMach[0], 0.995723, tolerance=1e-6)
 check("Throat Temp", T_TstagMach[250], 0.833333, tolerance=1e-6)
@@ -357,6 +364,12 @@ if np.all(np.diff(Mach) > 0):
     print("All Machs increase: PASS")
 else:
     print("Mach Stall detected: FAIL")
+
+# Step 11 checks and prints
+check("Inlet Engine Mach", engineMach[0], 0.149843, tolerance=1e-4)
+check("Throat Engine Mach", engineMach[250], 1.00000, tolerance=1e-4)
+check("Exit Engine Mach", engineMach[-1], 3.278341, tolerance=1e-4)
+print("Inlet Engine Mach: ", engineMach[0], "Throat Engine Mach: ", engineMach[250], "Exhaust Engine Mach: ", engineMach[-1])
 
 
 # step 5 plot: isentropic flow ratios
