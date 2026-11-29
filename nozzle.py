@@ -364,13 +364,31 @@ if np.all(np.diff(Mach) > 0):
     print("All Machs increase: PASS")
 else:
     print("Mach Stall detected: FAIL")
+# print("Inlet Engine Mach: ", engineMach[0], "Throat Engine Mach: ", engineMach[250], "Exhaust Engine Mach: ", engineMach[-1])
+
+realTempRatio = TempRatio(engineGamma, engineMach)
+realPressureRatio = PressureRatio(engineGamma, realTempRatio)
+
+Tx = CT * realTempRatio # Kelvin
+Px = CP * realPressureRatio # Pascals
+
+a = np.sqrt(engineGamma * R * Tx) # speed of sound m/s
+u = engineMach * a # velocity in m/s
+
 
 # Step 11 checks and prints
 check("Inlet Engine Mach", engineMach[0], 0.149843, tolerance=1e-4)
 check("Throat Engine Mach", engineMach[250], 1.00000, tolerance=1e-4)
 check("Exit Engine Mach", engineMach[-1], 3.278341, tolerance=1e-4)
-print("Inlet Engine Mach: ", engineMach[0], "Throat Engine Mach: ", engineMach[250], "Exhaust Engine Mach: ", engineMach[-1])
-
+check("Inlet Temp", Tx[0], 3492.16, tolerance=0.01)
+check("Throat Temp", Tx[250], 3181.82, tolerance=0.01)
+check("Exhaust Temp", Tx[-1], 1686.95,tolerance=0.01)
+check("Inlet Pressure", Px[0], 6906434.0, tolerance=1.0)
+check("Throat Pressure", Px[250], 3951317.5, tolerance=1.0)
+check("Exhaust Pressure", Px[-1], 87760.9, tolerance=1.0)
+check("Inlet Velocity", u[0], 188.57, tolerance=0.01)
+check("Throat Velocity", u[250], 1201.25, tolerance=0.01)
+check("Exhaust Velocity", u[-1], 2867.49, tolerance=0.01)
 
 # step 5 plot: isentropic flow ratios
 plt.figure(figsize=(12, 8))
