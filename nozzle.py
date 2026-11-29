@@ -22,9 +22,19 @@ M_Known = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0] # Mach numbers for which
 T_TstagExpecteds= [1.0000, 0.9524, 0.8333, 0.6897, 0.5556, 0.4444, 0.3571, 0.2381, 0.1667] # Temperature ratios for the corresponding Mach numbers
 P_PstagExpecteds = [1.0000, 0.8430, 0.5283, 0.2724, 0.1278, 0.05853, 0.02722, 0.006586, 0.001890] # Pressure ratios for the corresponding Mach numbers
 rho_rhostagExpecteds = [1.0000, 0.8852, 0.6339, 0.3950, 0.2300, 0.1317, 0.07623, 0.02766, 0.01134]  # Density Ratios of corresponding mach numbers
+
 # step 6 inputs: known A/A* values and their Mach numbers
 area_RatioExpecteds = [1.3398, 1.000, 1.1762, 1.6875, 2.6367, 4.2346, 10.7188] # Area ratios for the corresponding Mach numbers
 area_Mach = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0] # Mach numbers for which we want to calculate the area ratios
+
+
+# step 11 real inputs 
+CP = 7.0e6 # Estimated Chamber Pressure in Pascals
+CT = 3500 # Chamber Temperature in Kelvin
+engineGamma = 1.20 # engine Gamma
+molar_mass = 22.0 # Molar Mass in kg/kmol
+R = 8314.46 / molar_mass # Gas Constant proportional to molar mass, J/kgK
+
 # plot ranges: mach_Range is step 5, areaMach_Range is step 6
 mach_Range = np.linspace(0, 5, 200) # mach number range for plotting ratios
 areaMach_Range = np.linspace(0.1, 4, 200) # mach number range for plotting area ratio
