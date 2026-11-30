@@ -411,6 +411,36 @@ C_Fvac = F_vac / (CP * A_t)
 Isp_sl = F_sl / (mdot * g0)
 Isp_vac = F_vac / (mdot * g0)
 
+# Step 12 readouts
+print('Engine Performance, 7MPa, 3500 K, EPS 10: ')
+print("=" * 45)
+print(" ")
+
+# Engine
+print("Engine: ")
+print(f"{'Mass Flow':.<35}{mdot:>10.3f} kg/s")
+print(f"{'Characteristic Velocity':.<35}{cstar:>10.3f} m/s")
+print(" ")
+# exhaust
+print('Exhaust: ')
+print(f"{'Exhaust Velocity':.<35}{exitVelocity:>10.3f} m/s")
+print(f"{'Exhaust Mach':.<35}{exitMach:>10.3f}  ")
+print(f"{'Exhaust Pressure':.<35}{exitPressure:>10.3f} Pa")
+print(" ")
+#Sea Level
+print("Sea Level: ")
+print(f"{'Thrust':.<35}{F_sl:>10.3f} N")
+print(f"{'Thrust Coefficient':.<35}{C_Fsl:>10.3f}  ")
+print(f"{'Specific Impulse':.<35}{Isp_sl:>10.3f} s")
+print(" ")
+#vacuum
+print("Vacuum: ")
+print(f"{'Thrust':.<35}{F_vac:>10.3f} N")
+print(f"{'Thrust Coefficient':.<35}{C_Fvac:>10.3f}  ")
+print(f"{'Specific Impulse':.<35}{Isp_vac:>10.3f} s")
+
+
+
 # Step 12 checks
 check("Throat Area", A_t, 1.963495e-3, tolerance=1e-9)
 check("Mass Flow Rate", mdot, 7.750310, tolerance=1e-4)
