@@ -400,11 +400,29 @@ A_e = eps * A_t
 mdot = (CP * A_t / (np.sqrt(R * CT))) * np.sqrt(engineGamma) * (2/(engineGamma+1))**((engineGamma+1)/(2*(engineGamma-1)))
 cstar = CP * A_t / mdot
 
+exitMach = engineMach[-1] # exit Mach Number
+exitPressure = Px[-1] # exit Pressure (Pa)
+exitVelocity = u[-1] # exit velocity m/s
+
+F_sl= mdot * exitVelocity + (exitPressure - pa) * A_e # sea level Thrust
+F_vac = mdot * exitVelocity + (exitPressure - 0) * A_e # vaccum Thrust
+C_Fsl = F_sl / (CP * A_t)
+C_Fvac = F_vac / (CP * A_t)
+Isp_sl = F_sl / (mdot * g0)
+Isp_vac = F_vac / (mdot * g0)
 
 # Step 12 checks
 check("Throat Area", A_t, 1.963495e-3, tolerance=1e-9)
 check("Mass Flow Rate", mdot, 7.750310, tolerance=1e-4)
 check("C star velocity", cstar, 1773.409, tolerance=0.01)
+check("Thrust at Sea Level", F_sl, 21957.58, tolerance=0.01)
+check("Vacuum Thrust", F_vac, 23947.09, tolerance=0.01)
+check("Thrust Coefficient, Sea Level", C_Fsl, 1.597557, tolerance=1e-4)
+check("Thrust Coefficient, Vacuum", C_Fvac, 1.742307, tolerance=1e-4)
+check("Specific Impulse, Sea Level", Isp_sl, 288.898, tolerance=0.01)
+check("Specific Impulse, Vacuum", Isp_vac, 315.074, tolerance=0.01)
+check("Computational Consistency, Sea Level", F_sl, mdot * cstar * C_Fsl, tolerance=0.01)
+check("Computational Consistency, Vacuum", F_vac, mdot * cstar * C_Fvac, tolerance=0.01)
 
 # step 5 plot: isentropic flow ratios
 plt.figure(figsize=(12, 8))
