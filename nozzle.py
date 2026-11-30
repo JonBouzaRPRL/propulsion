@@ -412,7 +412,8 @@ Isp_sl = F_sl / (mdot * g0)
 Isp_vac = F_vac / (mdot * g0)
 
 # Step 12 readouts
-print('Engine Performance, 7MPa, 3500 K, EPS 10: ')
+print("Engine Performance: ")
+print(f"Chamber Pressure:  {CP/1e6:.3f} MPa, Chamber Temperature: {CT:.3f} Kelvin, Expansion Ratio: {eps:.2f}")
 print("=" * 45)
 print(" ")
 
