@@ -27,14 +27,6 @@ rho_rhostagExpecteds = [1.0000, 0.8852, 0.6339, 0.3950, 0.2300, 0.1317, 0.07623,
 area_RatioExpecteds = [1.3398, 1.000, 1.1762, 1.6875, 2.6367, 4.2346, 10.7188] # Area ratios for the corresponding Mach numbers
 area_Mach = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0] # Mach numbers for which we want to calculate the area ratios
 
-
-# step 11 real inputs 
-CP = 7.0e6 # Chamber Pressure in Pascals
-CT = 3500 # Chamber Temperature in Kelvin
-engineGamma = 1.20 # engine Gamma
-molar_mass = 22.0 # Molar Mass in kg/kmol
-R = 8314.46 / molar_mass # Gas Constant proportional to molar mass, J/kgK
-
 # plot ranges: mach_Range is step 5, areaMach_Range is step 6
 mach_Range = np.linspace(0, 5, 200) # mach number range for plotting ratios
 areaMach_Range = np.linspace(0.1, 4, 200) # mach number range for plotting area ratio
@@ -50,6 +42,17 @@ CR = 4 # contraction ratio Inlet Area / Throat Area
 eps = 10 # expansion ratio Exit Area / Throat Area
 theta_c = np.radians(30) # converging half angle in degrees converted to radians
 theta_d = np.radians(15) # divergence half angle in degrees converted to radians
+
+# step 11 real inputs 
+CP = 7.0e6 # Chamber Pressure in Pascals
+CT = 3500 # Chamber Temperature in Kelvin
+engineGamma = 1.20 # engine Gamma
+molar_mass = 22.0 # Molar Mass in kg/kmol
+R = 8314.46 / molar_mass # Gas Constant proportional to molar mass, J/kgK
+
+# step 12 inputs
+pa = 101325 # pressure, ambient in pascals
+g0 = 9.80665 # gravity at sea level in m/s**2
 
 # step 1: temperature ratio function (docstrings added in step 3, np.any for arrays added in step 5)
 def TempRatio(Gamma, MachNum):
@@ -389,6 +392,19 @@ check("Exhaust Pressure", Px[-1], 87760.9, tolerance=1.0)
 check("Inlet Velocity", u[0], 188.57, tolerance=0.01)
 check("Throat Velocity", u[250], 1201.25, tolerance=0.01)
 check("Exhaust Velocity", u[-1], 2867.49, tolerance=0.01)
+
+
+# Step 12
+A_t = np.pi*r_t**2
+A_e = eps * A_t
+mdot = (CP * A_t / (np.sqrt(R * CT))) * np.sqrt(engineGamma) * (2/(engineGamma+1))**((engineGamma+1)/(2*(engineGamma-1)))
+cstar = CP * A_t / mdot
+
+
+# Step 12 checks
+check("Throat Area", A_t, 1.963495e-3, tolerance=1e-9)
+check("Mass Flow Rate", mdot, 7.750310, tolerance=1e-4)
+check("C star velocity", cstar, 1773.409, tolerance=0.01)
 
 # step 5 plot: isentropic flow ratios
 plt.figure(figsize=(12, 8))
