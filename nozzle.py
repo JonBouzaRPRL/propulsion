@@ -54,6 +54,10 @@ R = 8314.46 / molar_mass # Gas Constant proportional to molar mass, J/kgK
 pa = 101325 # pressure, ambient in pascals
 g0 = 9.80665 # gravity at sea level in m/s**2
 
+#step 13 eps array
+
+eps_array = np.linspace(2, 100, 200) # array of eps values to plot
+
 # step 1: temperature ratio function (docstrings added in step 3, np.any for arrays added in step 5)
 def TempRatio(Gamma, MachNum):
     """
@@ -455,6 +459,27 @@ check("Specific Impulse, Vacuum", Isp_vac, 315.074, tolerance=0.01)
 check("Computational Consistency, Sea Level", F_sl, mdot * cstar * C_Fsl, tolerance=0.01)
 check("Computational Consistency, Vacuum", F_vac, mdot * cstar * C_Fvac, tolerance=0.01)
 
+#Step 13: expansion ratio trade study (What expansion ratio should we have?)
+def eps_trade_study(eps, pa):
+    M_e = MRootFinder(engineGamma, eps, supersonic=True)
+    t_e = CT * TempRatio(engineGamma, M_e)
+    ss = np.sqrt(engineGamma * R * t_e)
+    pe = PressureRatio(engineGamma, TempRatio(engineGamma, M_e)) * CP
+    u_e = M_e * ss
+    A_e = eps * A_t # new A_e 
+    C_F = (mdot * u_e + (pe - pa) * A_e) / (CP * A_t)
+    return C_F
+
+# Step 13 validation checks
+check("EPS Trade Study", eps_trade_study(10, 101325), 1.597557,tolerance=1e-4)
+check("EPS Trade Study", eps_trade_study(2, 101325), 1.436797, tolerance=1e-4)
+check("EPS Trade Study", eps_trade_study(50, 50000), 1.545216, tolerance=1e-4)
+check("EPS Trade Study", eps_trade_study(100, 0), 1.952230, tolerance=1e-4)
+
+eps_C_F = [eps_trade_study(eps, pa) for eps in eps_array]
+eps_C_F_50 = [eps_trade_study(eps, 50000) for eps in eps_array]
+eps_C_F_0 = [eps_trade_study(eps, 0) for eps in eps_array]
+
 # step 5 plot: isentropic flow ratios
 plt.figure(figsize=(12, 8))
 plt.title('Isentropic Flow Ratios vs Mach Number')
@@ -521,5 +546,17 @@ ax4.set_ylabel('Temperature (K)')
 ax4.grid(True)
 ax4.plot(lengthx, Tx)
 plt.savefig('nozzle_engine.png')
+
+# Step 13 plotting expansion ratio and C_F
+plt.figure(figsize=(12, 8))
+plt.title('Thrust Coefficient vs Expansion Ratio')
+plt.xlabel('Expansion Ratio (Dimensionless)')
+plt.ylabel('Thrust Coefficient (Dimensionless)')
+plt.grid(True)
+plt.plot(eps_array, eps_C_F, label='Thrust Coefficient, Sea Level')
+plt.plot(eps_array, eps_C_F_50, label='Thrust Coefficient 50,000 Pa')
+plt.plot(eps_array, eps_C_F_0, label='Thrust Coefficient 0 Pa')
+plt.legend()
+plt.savefig('cf_trade_study.png')
 # keep plt.show() last: it pauses the script until the plot windows are closed
 plt.show()
