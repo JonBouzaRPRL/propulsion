@@ -480,6 +480,46 @@ eps_C_F = [eps_trade_study(eps, pa) for eps in eps_array]
 eps_C_F_50 = [eps_trade_study(eps, 50000) for eps in eps_array]
 eps_C_F_0 = [eps_trade_study(eps, 0) for eps in eps_array]
 
+# Step 13 Expansion Ratio Root Finder
+def EPSRootFinder(pa):
+    """Finds optimal eps using brentq root finding method:
+
+    p_e = p_a is the optimum for thrust coefficient because it maximizes the thrust value.
+    that is, F = mdot * u_e + (p_e - p_a) * A_e is maximized when p_e = p_a, which is the condition for maximum thrust coefficient.
+    Consider:
+        p_e < p_a: the nozzle is overexpanded, and the flow can separate, which reduces thrust.
+        p_e > p_a: the nozzle is underexpanded, and the flow is not fully expanded, which also reduces thrust.
+    Therefore, the optimum expansion ratio is the one that makes p_e = p_a. However, 
+    the vacuum curve has no optimum in the given plots because p_a is effectively 0. That is, the vacuum curve will always be
+    underexpanded relative to the ambient pressure and thus the thrust coefficient will always be increasing with increasing expansion ratio
+    which is why there is such a large Y difference between the vacuum curve and the other two curves.
+    
+    Parameters:
+    pa (float): The ambient pressure in pascals for which we want to find the corresponding expansion ratio. 
+
+    returns:
+    eps (float): The expansion ratio (A_exit / A_throat) that maximizes the thrust coefficient for the given ambient pressure.
+    """
+    def epsPressure(eps, pa):
+        M_e = MRootFinder(engineGamma, eps, supersonic=True)
+        pe = PressureRatio(engineGamma, TempRatio(engineGamma, M_e)) * CP   
+        return pe - pa
+    
+    eps = bq(epsPressure, 2, 100, args=(pa,))
+
+    return eps
+
+eps_checkSL = EPSRootFinder(101325)
+eps_check50 = EPSRootFinder(50000)
+
+# step 13 eps validation checks
+check("EPS Root Finder", eps_checkSL, 8.9731, tolerance=1e-3)
+check("EPS Root Finder", eps_check50, 15.3546, tolerance=1e-3)
+
+# step 13 cf validation checks
+check("EPS Trade Study", eps_trade_study(eps_checkSL, 101325), 1.598595, tolerance=1e-4)
+check("EPS Trade Study", eps_trade_study(eps_check50, 50000), 1.682916, tolerance=1e-4)
+
 # step 5 plot: isentropic flow ratios
 plt.figure(figsize=(12, 8))
 plt.title('Isentropic Flow Ratios vs Mach Number')
@@ -556,6 +596,8 @@ plt.grid(True)
 plt.plot(eps_array, eps_C_F, label='Thrust Coefficient, Sea Level')
 plt.plot(eps_array, eps_C_F_50, label='Thrust Coefficient 50,000 Pa')
 plt.plot(eps_array, eps_C_F_0, label='Thrust Coefficient 0 Pa')
+plt.plot(eps_checkSL, eps_trade_study(eps_checkSL, 101325), '*', label='Sea Level Optimum', color='red', markersize=10)
+plt.plot(eps_check50, eps_trade_study(eps_check50, 50000), '*', label='50,000 Pa Optimum', color='orange', markersize=10)
 plt.legend()
 plt.savefig('cf_trade_study.png')
 # keep plt.show() last: it pauses the script until the plot windows are closed
