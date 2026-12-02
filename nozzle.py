@@ -1,9 +1,12 @@
-"""Propulsion analysis functions for nozzle flow. In this calculator we assume the flow is isentropic and the working fluid is air. 
+"""Propulsion analysis functions for nozzle flow. In this calculator we assume the flow is isentropic and the ideal working fluid is air.
+The real case working fluid is the combustion gas with molar mass 22 kg/kmol and gamma = 1.2.
 The functions calculate the temperature, pressure, and density ratios for a given Mach number using the isentropic flow relations. 
 
 that is:
 
-the gas follows the ideal calorically perfect assumption (constant gamma = 1.4)
+the ideal gas follows the calorically perfect assumption (constant gamma = 1.4) for the ideal case
+
+and gamma = 1.2 for the real cases
 
 and 
 
