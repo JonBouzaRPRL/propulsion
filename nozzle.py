@@ -461,6 +461,16 @@ check("Computational Consistency, Vacuum", F_vac, mdot * cstar * C_Fvac, toleran
 
 #Step 13: expansion ratio trade study (What expansion ratio should we have?)
 def eps_trade_study(eps, pa):
+    """Calculates thrust coefficient for a given expansion ratio and ambient pressure. Utilizing
+    the engine inputs above for the real engine case. (engineGamma, CP, CT, R, A_t, mdot)
+
+    Parameters:
+    eps (float): The expansion ratio (A_exit / A_throat) of the nozzle.
+    pa (float): The ambient pressure in pascals for which we want to calculate the thrust coefficient.
+    
+    returns:
+    C_F (float): The thrust coefficient for the given expansion ratio and ambient pressure.
+    """
     M_e = MRootFinder(engineGamma, eps, supersonic=True)
     t_e = CT * TempRatio(engineGamma, M_e)
     ss = np.sqrt(engineGamma * R * t_e)
