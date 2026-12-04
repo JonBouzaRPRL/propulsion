@@ -123,9 +123,10 @@ def DensityRatio(Gamma, t_Tstag):
     return rho_rhostag
 
 # step 4: PASS/FAIL check helper
-def check(label, computed, expected, tolerance=1e-4):
+def check(label, computed, expected, tolerance=1e-4, shout=False):
     """validation check computations for known values.
-    
+    Shout is a boolean flag to print the passed result of the check
+
     Parameters: 
     Label (str) for the check
     computed: The computed (float) value from the function
@@ -134,6 +135,8 @@ def check(label, computed, expected, tolerance=1e-4):
     if abs(computed - expected) > tolerance:
         print(f"Check failed for {label}: computed {computed}, expected {expected}")
         return False
+    if shout == True:
+        print(f"Check passed for {label}: computed {computed}, expected {expected}")
     return True
 
 
