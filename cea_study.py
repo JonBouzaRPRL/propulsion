@@ -158,3 +158,28 @@ print(f"Isp gap: ", hawk_Isp_vac - hawk_CEA_Isp_vac)
 # in the exhaust energy and thus will have a marginally higher ISP. This difference is calculated to be roughly 0.6607 s higher than hawk so the tolerance is set for a 1.0 s
 # gap to catch input deviations. This results in a 1.5x margin
 nozzle.check("Hawk and RocketCEA Vac ISP", hawk_Isp_vac, hawk_CEA_Isp_vac, tolerance=1.0, shout=True)
+
+MRarray = np.linspace(1.5, 4.0, 50) # oxidizer to fuel mass ratio, unitless
+
+tArray = []
+isparray = []
+
+for mr in MRarray:
+    x = hawk.get_Tcomb(Pc=Pc, MR=mr)
+    y = hawk.get_Isp(Pc=Pc, MR=mr, eps=nozzle.eps)
+    tArray.append(x)
+    isparray.append(y)
+
+tempArray = np.array(tArray)
+ispArray_vac = np.array(isparray)
+print(tempArray)
+print(ispArray_vac)
+
+print(np.max(tempArray), "K")
+print(np.max(ispArray_vac), "s")
+
+print(np.argmax(tempArray), "max temp K index")
+print(np.argmax(ispArray_vac), "max isp s index")
+print(f"Mixture Ratio for max chamber temp: ", MRarray[np.argmax(tempArray)], "unitless") # unitless
+print(f"Mixture Ratio for max ISP: ", MRarray[np.argmax(ispArray_vac)], "unitless") # unitless 
+
