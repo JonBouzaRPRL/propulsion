@@ -3,8 +3,10 @@ these conditions. This CEARun was compiled on 3 December 2026.
 """
 import nozzle
 from rocketcea.cea_obj_w_units import CEA_Obj
+import numpy as np
 
 
+# step 2.1a inputs: propellants and operating point
 oxidizer = 'LOX' # fuel oxidizer type. LOX is liquid oxygen, N2O is nitrous oxide, etc.
 fuel = 'RP-1' # fuel type. RP-1 is kerosene, LH2 is liquid hydrogen, etc.
 oxidizerNasa = 'LO2_NASA' # NASA specified oxidizer type for CEA. LO2_NASA is liquid oxygen, N2O is nitrous oxide, etc.
@@ -12,6 +14,11 @@ fuelNasa = 'RP1_NASA' # NASA specified fuel type for CEA. RP1_NASA is kerosene, 
 Pc = 7.0e6  # chamber pressure in Pa
 MR = 2.6    # mixture ratio (O/F)
 
+
+# step 2.2a input
+R_universal = 8314.46 # universal gas constant in J/kmol K (divide by molar mass to get the gas's own R)
+
+# step 2.1b inputs: CEARUN values from cea_lox_rp1_70bar.pdf
 CEARUNInputTc = 3672.33 # CEARUN result for chamber temp in K
 CEARUNInputPc = 7.0e6 # CEARUN Input for chamber pressure in Pa (70 Bar) for future use
 CEARUNOutputCMolM = 23.49 # CEARun output for chamber molar mass kg/kmol
@@ -19,23 +26,27 @@ CEARUNOutputCGamma = 1.1372 # CEARun output for chamber gamma unitless
 CEARUNOutputTMolm = 23.818 # CEARun output for throat molar mass kg/kmol
 CEARUNOutputTGamma = 1.1338 # CEARun output for throat gamma unitless
 
+# step 2.1a: RocketCEA objects. biliskirnr uses RocketCEA's own LOX/RP-1 data, hawk uses the NASA data that CEARUN uses
 biliskirnr = CEA_Obj(oxName=oxidizer, fuelName=fuel, pressure_units='Pa', temperature_units='K')
-hawk = CEA_Obj(oxName=oxidizerNasa, fuelName=fuelNasa, pressure_units='Pa', temperature_units='K')
+hawk = CEA_Obj(oxName=oxidizerNasa, fuelName=fuelNasa, pressure_units='Pa', temperature_units='K', cstar_units='m/s')
 
+# step 2.1a: chamber temperature
 print(f"Combustion Chamber Biliskirnr temperature: {biliskirnr.get_Tcomb(Pc = Pc, MR = MR)} K")
 print(f"Combustion Chamber Hawk temperature: {hawk.get_Tcomb(Pc = Pc, MR = MR)} K")
 
 #####################################################################################################################
+# step 2.1b-2: chamber temperature checks against CEARUN
 # Differences in thermodynamic property databases can lead to variations in the computed results.
 # These differences can accumulate and result in discrepancies due to a difference in enthalpies from the two different sources. That is, RocketCEA and CEARun use two different
 # forms for RP1. They differ by roughly 9% in enthalpy. Which makes sense because RP1 isnt a molecule its a blend of hydrocarbons so there can be differences in the blend.
 # Hawk computation matches NASA value for RP1 by nearly 0.001K so its tolerance can be tighter as it proved the near 7 K gap for biliskirnr is due to the difference in enthalpies
 # between both RP1 models. To give room for Margin, Biliskirnr will use a tolerance of 10 K. With regard to the Hawk computation, its tolerance of 0.08 K is more than enough given
-# the 0.001 K difference between the Hawk computation and the CEARun result, combined with the fact that CEA outputs only 2 decimal places for temperature, 
+# the 0.001 K difference between the Hawk computation and the CEARun result, combined with the fact that CEA outputs only 2 decimal places for temperature,
 # so the tolerance of 0.08 K is more than enough to account for any rounding errors.
 nozzle.check("Combustion chamber Biliskirnr temperature", biliskirnr.get_Tcomb(Pc = Pc, MR = MR), CEARUNInputTc, tolerance=10, shout=True)
 nozzle.check("Combustion chamber Hawk temperature", hawk.get_Tcomb(Pc = Pc, MR = MR), CEARUNInputTc, tolerance=8e-2, shout=True)
 
+# step 2.1b-3: chamber and throat molar mass and gamma
 cmolm_hawk = hawk.get_Chamber_MolWt_gamma(Pc = Pc, MR = MR)[0]
 cgamma_hawk = hawk.get_Chamber_MolWt_gamma(Pc = Pc, MR = MR)[1]
 tmolm_hawk = hawk.get_Throat_MolWt_gamma(Pc = Pc, MR = MR)[0]
@@ -46,11 +57,30 @@ print(f"Hawk Chamber gamma: {cgamma_hawk}")
 print(f"Hawk Throat Molar Mass: {tmolm_hawk} kg/kmol")
 print(f"Hawk Throat gamma: {tgamma_hawk}")
 
-# The tolerances need to be small enough to catch any significant errors. similar to interpolation steps between rows in steam tables. 
-# So the value was chosen based off the CEARun output table when comparing both chamber and throat values. For example:
-# the chamber and throat values for Molar mass are 23.49, and 23.818 respectively. between the chamber and throat, the values should not differ by large margins
-# and thus the tolerances should fit between the margins. The same goes for gamma.
+# step 2.1b-3 checks: hawk uses the same NASA data as CEARUN, so the only expected gap is the PDF's rounding
+# (molar mass printed to 0.001, gamma to 0.0001). Like the step between rows in a steam table, each tolerance must
+# also be smaller than the chamber-to-throat change, so a swapped station fails:
+# molar mass: step 23.818 - 23.490 = 0.328 kg/kmol, tolerance 0.1. gamma: step 1.1372 - 1.1338 = 0.0034, tolerance 0.001.
 nozzle.check("Hawk Chamber molar mass", cmolm_hawk, CEARUNOutputCMolM, tolerance=0.1, shout=True)
 nozzle.check("Hawk Chamber gamma", cgamma_hawk, CEARUNOutputCGamma, tolerance=0.001, shout=True)
 nozzle.check("Hawk Throat Molar Mass", tmolm_hawk, CEARUNOutputTMolm, tolerance=0.1, shout=True)
 nozzle.check("Hawk Throat gamma", tgamma_hawk, CEARUNOutputTGamma, tolerance=0.001, shout=True)
+
+
+# step 2.2a: characteristic velocity c* from hawk's chamber properties
+# Pc and A_t cancel out of c* = Pc * A_t / mdot, so only Tc, R and gamma are left
+hawkCtemp = hawk.get_Tcomb(Pc = Pc, MR = MR) # hawk chamber temperature in K
+mdot_per_PcAt = (1 / (np.sqrt((R_universal/cmolm_hawk) * hawkCtemp))) * np.sqrt(cgamma_hawk) * (2/(cgamma_hawk+1))**((cgamma_hawk+1)/(2*(cgamma_hawk-1))) # mdot / (Pc * A_t), s/m
+cstar = 1 / mdot_per_PcAt
+
+print(f"Computed Characteristic Velocity for Hawk: ", cstar, "m/s")
+print(f"Hawks RocketCEA Cstar: ", hawk.get_Cstar(Pc=Pc, MR=MR), "m/s")
+
+# step 2.2a check: the ideal formula holds the chamber gamma and molar mass constant all the way to the throat,
+# while CEA lets the gas change on the way, so the two c* values differ slightly. Measured gap: 1.16 m/s (0.06%).
+# A 3 m/s tolerance (0.17%) gives about 2.6x margin and still catches a real input error (tens of m/s or more).
+nozzle.check("Hawk Cstar", cstar, hawk.get_Cstar(Pc=Pc, MR=MR), tolerance = 3, shout=True)
+
+# step 2.2a: compare with Milestone 1's c* (3500 K, 22 kg/kmol, gamma 1.2)
+# molar mass has the biggest effect in lowering cstar while chamber temp and changes in gamma counter the Molar Mass Effect.
+print(f"Percent Difference between Milestone 1 and Hawk CStar: ", ((cstar-nozzle.cstar)/nozzle.cstar)*100)
