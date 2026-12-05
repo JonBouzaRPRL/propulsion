@@ -27,6 +27,7 @@ CEARUNOutputTMolm = 23.818 # CEARun output for throat molar mass kg/kmol
 CEARUNOutputTGamma = 1.1338 # CEARun output for throat gamma unitless
 CEARUNOutputExitMach = 3.081 # CEARun output for exit Mach
 
+
 # step 2.1a: RocketCEA objects. biliskirnr uses RocketCEA's own LOX/RP-1 data, hawk uses the NASA data that CEARUN uses
 biliskirnr = CEA_Obj(oxName=oxidizer, fuelName=fuel, pressure_units='Pa', temperature_units='K')
 hawk = CEA_Obj(oxName=oxidizerNasa, fuelName=fuelNasa, pressure_units='Pa', temperature_units='K', cstar_units='m/s')
@@ -120,3 +121,40 @@ print(f"M1 v Hawk % diffs continued: ", "Exit Pressure: ", ((hawk_exit_Pressure-
 # cover the systematic frozen-gamma gap while accounting for CEARun's decimal limitations. Its also a tight enough tolerance for the check to catch the changes in mach number
 # for incorrect gamma inputs that are marginally different than the intended. For example, a gamma of 1.2 moves mach 0.17 which will exceed the tolerance here.
 nozzle.check("Hawk Exit Mach Compared to CEARun", hawk_exit_Mach, CEARUNOutputExitMach, tolerance=0.03, shout=True)
+
+hawk_mdot = mdot_per_PcAt * Pc * nozzle.A_t
+
+hawk_F_sl= hawk_mdot * hawk_exit_Velocity + (hawk_exit_Pressure - nozzle.pa) * nozzle.A_e # sea level Thrust
+hawk_F_vac = hawk_mdot * hawk_exit_Velocity + (hawk_exit_Pressure - 0) * nozzle.A_e # vaccum Thrust
+hawk_C_Fsl = hawk_F_sl / (Pc * nozzle.A_t)
+hawk_C_Fvac = hawk_F_vac / (Pc * nozzle.A_t)
+hawk_Isp_sl = hawk_F_sl / (hawk_mdot * nozzle.g0)
+hawk_Isp_vac = hawk_F_vac / (hawk_mdot * nozzle.g0)
+
+print(f"Hawk Mass Flow: ", hawk_mdot, "kg/s")
+print(f"Hawk Sea Level Thrust: ", hawk_F_sl, "N")
+print(f"Hawk Vacuum Thrust: ", hawk_F_vac, "N")
+print(f"Hawk Sea Level CF: ", hawk_C_Fsl)
+print(f"Hawk Vacuum CF: ", hawk_C_Fvac)
+print(f"Hawk Sea Level ISP: ", hawk_Isp_sl, "s")
+print(f"Hawk Vacuum ISP: ", hawk_Isp_vac, "s")
+
+# step 2.2c: % difference of each hawk value from Milestone 1 (lines written by Claude at the user's request; same formula as 2.2a/2.2b) (user add: its a repetitive step. saves time)
+print(f"M1 v Hawk % diff Mass Flow: ", ((hawk_mdot-nozzle.mdot)/(nozzle.mdot))*100)
+print(f"M1 v Hawk % diff Sea Level Thrust: ", ((hawk_F_sl-nozzle.F_sl)/(nozzle.F_sl))*100)
+print(f"M1 v Hawk % diff Vacuum Thrust: ", ((hawk_F_vac-nozzle.F_vac)/(nozzle.F_vac))*100)
+print(f"M1 v Hawk % diff Sea Level CF: ", ((hawk_C_Fsl-nozzle.C_Fsl)/(nozzle.C_Fsl))*100)
+print(f"M1 v Hawk % diff Vacuum CF: ", ((hawk_C_Fvac-nozzle.C_Fvac)/(nozzle.C_Fvac))*100)
+print(f"M1 v Hawk % diff Sea Level ISP: ", ((hawk_Isp_sl-nozzle.Isp_sl)/(nozzle.Isp_sl))*100)
+print(f"M1 v Hawk % diff Vacuum ISP: ", ((hawk_Isp_vac-nozzle.Isp_vac)/(nozzle.Isp_vac))*100)
+
+#vacuum isp call, assumes equilibrium flow
+hawk_CEA_Isp_vac = hawk.get_Isp(Pc=Pc, MR=MR, eps = nozzle.eps)
+
+print(f"Isp gap: ", hawk_Isp_vac - hawk_CEA_Isp_vac)
+
+# a 1 second tolerance accounts for the lack of recombination of exhaust products during the flow in the hawk ISP calculation. This lack of 
+# recombination inherently causes a negative difference between RocketCEA's calculation which allows for some recombination from dissociation and thus has a small increase
+# in the exhaust energy and thus will have a marginally higher ISP. This difference is calculated to be roughly 0.6607 s higher than hawk so the tolerance is set for a 1.0 s
+# gap to catch input deviations. This results in a 1.5x margin
+nozzle.check("Hawk and RocketCEA Vac ISP", hawk_Isp_vac, hawk_CEA_Isp_vac, tolerance=1.0, shout=True)
