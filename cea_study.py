@@ -25,6 +25,7 @@ CEARUNOutputCMolM = 23.49 # CEARun output for chamber molar mass kg/kmol
 CEARUNOutputCGamma = 1.1372 # CEARun output for chamber gamma unitless
 CEARUNOutputTMolm = 23.818 # CEARun output for throat molar mass kg/kmol
 CEARUNOutputTGamma = 1.1338 # CEARun output for throat gamma unitless
+CEARUNOutputExitMach = 3.081 # CEARun output for exit Mach
 
 # step 2.1a: RocketCEA objects. biliskirnr uses RocketCEA's own LOX/RP-1 data, hawk uses the NASA data that CEARUN uses
 biliskirnr = CEA_Obj(oxName=oxidizer, fuelName=fuel, pressure_units='Pa', temperature_units='K')
@@ -84,3 +85,38 @@ nozzle.check("Hawk Cstar", cstar, hawk.get_Cstar(Pc=Pc, MR=MR), tolerance = 3, s
 # step 2.2a: compare with Milestone 1's c* (3500 K, 22 kg/kmol, gamma 1.2)
 # molar mass has the biggest effect in lowering cstar while chamber temp and changes in gamma counter the Molar Mass Effect.
 print(f"Percent Difference between Milestone 1 and Hawk CStar: ", ((cstar-nozzle.cstar)/nozzle.cstar)*100)
+
+hawk_mach = nozzle.MCaller(cgamma_hawk)
+
+R = R_universal / cmolm_hawk
+
+hawk_temp = nozzle.TempRatio(cgamma_hawk, hawk_mach)
+hawk_p = nozzle.PressureRatio(cgamma_hawk, hawk_temp)
+
+hawk_Tx = hawk_temp * hawkCtemp
+hawk_Px = hawk_p * Pc
+
+soundspeed = np.sqrt(cgamma_hawk * R * hawk_Tx)
+hawk_u = hawk_mach * soundspeed
+
+# array test print lines.
+# print(f"Hawk T(x): ", hawk_Tx)
+# print(f"Hawk P(x): ", hawk_Px)
+# print(f"Hawk v(x): ", hawk_u)
+
+hawk_exit_Mach = hawk_mach[-1]
+hawk_exit_Temp = hawk_Tx[-1]
+hawk_exit_Pressure = hawk_Px[-1]
+hawk_exit_Velocity = hawk_u[-1]
+
+print(f"Hawk Exit Mach: ", hawk_exit_Mach, "Hawk Exit Temp: ", hawk_exit_Temp, "K", "Hawk Exit Pressure: ", hawk_exit_Pressure, "Pa", "Hawk Exit Velocity: ", hawk_exit_Velocity, "m/s")
+
+print(f"M1 v Hawk % diffs: ", "Exit Mach: ", (((hawk_exit_Mach-nozzle.exitMach)/(nozzle.exitMach))*100), "Exit Temp: ", (((hawk_exit_Temp-nozzle.Tx[-1])/(nozzle.Tx[-1])*100)))
+print(f"M1 v Hawk % diffs continued: ", "Exit Pressure: ", ((hawk_exit_Pressure-nozzle.exitPressure)/(nozzle.exitPressure)*100), "Exit Velocity: ", ((hawk_exit_Velocity-nozzle.exitVelocity)/(nozzle.exitVelocity)*100))
+
+# Mach number tolerance is chosen to be 0.03 due to the variations in Gamma under the CEARun output compared to the hawk output. In this output hawk has a constant gamma
+# whereas CEARun allows the gamma to change across the flow which would result in a gap between values of about 3.10 to 3.08 which results in a 0.75% gap or 0.023 mach difference.
+# this results in a margin of 1.3x though with our current values so tolerances would need to be adjusted for different engine checks. Specifically the margin is tight enough to
+# cover the systematic frozen-gamma gap while accounting for CEARun's decimal limitations. Its also a tight enough tolerance for the check to catch the changes in mach number
+# for incorrect gamma inputs that are marginally different than the intended. For example, a gamma of 1.2 moves mach 0.17 which will exceed the tolerance here.
+nozzle.check("Hawk Exit Mach Compared to CEARun", hawk_exit_Mach, CEARUNOutputExitMach, tolerance=0.03, shout=True)
