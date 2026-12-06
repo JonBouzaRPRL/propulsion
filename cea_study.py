@@ -185,7 +185,7 @@ print(f"Mixture Ratio for max chamber temp: ", MRarray[np.argmax(tempArray)], "u
 print(f"Mixture Ratio for max ISP: ", MRarray[np.argmax(ispArray_vac)], "unitless") # unitless 
 
 fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(12,8))
-fig.suptitle(f"ChamTemp and ISP v Mixture Ratio for O/F: {oxidizerNasa} + {fuelNasa}, Chamber Pressure: {Pc} Pa, eps: {nozzle.eps}")
+fig.suptitle(f"Chamber Temp and ISP v Mixture Ratio for O/F: {oxidizerNasa} + {fuelNasa}, Chamber Pressure: {Pc/1e6} MPa, eps: {nozzle.eps}")
 ax1.set_ylabel('Chamber Temp (K)')
 ax1.grid(True)
 ax1.plot(MRarray, tempArray, color='orange')
