@@ -2,8 +2,9 @@
 these conditions. This CEARun was compiled on 3 December 2026.
 """
 import nozzle
-from rocketcea.cea_obj_w_units import CEA_Obj
 import numpy as np
+import matplotlib.pyplot as plt
+from rocketcea.cea_obj_w_units import CEA_Obj
 
 
 # step 2.1a inputs: propellants and operating point
@@ -183,3 +184,18 @@ print(np.argmax(ispArray_vac), "max isp s index")
 print(f"Mixture Ratio for max chamber temp: ", MRarray[np.argmax(tempArray)], "unitless") # unitless
 print(f"Mixture Ratio for max ISP: ", MRarray[np.argmax(ispArray_vac)], "unitless") # unitless 
 
+fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(12,8))
+fig.suptitle(f"ChamTemp and ISP v Mixture Ratio for O/F: {oxidizerNasa} + {fuelNasa}, Chamber Pressure: {Pc} Pa, eps: {nozzle.eps}")
+ax1.set_ylabel('Chamber Temp (K)')
+ax1.grid(True)
+ax1.plot(MRarray, tempArray, color='orange')
+ax1.plot(MRarray[np.argmax(tempArray)], np.max(tempArray), '*', label='Peak Temp', color='orange', markersize=10)
+ax1.legend()
+ax2.set_xlabel('Mixture Ratio O/F (unitless)')
+ax2.set_ylabel('Vacuum Specific Impulse (s)')
+ax2.plot(MRarray, ispArray_vac, color='black')
+ax2.plot(MRarray[np.argmax(ispArray_vac)], np.max(ispArray_vac),'*', label='Peak Isp', color='black', markersize=10)
+ax2.grid(True)
+ax2.legend()
+plt.savefig('mr_sweep.png')
+plt.show()
